@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Картичка за тате</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="claude:search" content="A 3D birthday card in Bulgarian that behaves like a paper one. Drag to turn it round, tap to open and close it. Cross-stitch Rhodope scene on the front, a QR code inside and a ski voucher on the back, on a deep green ground.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light;--w:min(88vw,640px,calc((100vh - 210px)*.7));--h:calc(var(--w)*.704);--lin:#F6F1E7}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:#17402F;color:var(--lin);font:500 17px/1.4 Onest,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-locale:"ru";font-feature-settings:"locl" 0;-webkit-tap-highlight-color:transparent}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#stage{flex:1;display:grid;place-items:center;perspective:1500px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#stage.drag{cursor:grabbing}
+#card,#card div{transform-style:preserve-3d}
+#card{position:relative;width:var(--w);height:var(--h);will-change:transform}
+.pan{position:absolute;inset:0}
+#front{transform-origin:50% 0}
+.f{position:absolute;inset:0;border-radius:3px;overflow:hidden;background:var(--lin);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.f img{display:block;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none}
+.f::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--s,0);pointer-events:none}
+.fo{transform:translateZ(1.5px)}
+.fi{transform:rotateX(180deg) translateZ(-.5px)}
+.bi{transform:translateZ(0)}
+.bo{transform:rotateY(180deg) translateZ(1.5px)}
+#sh{position:absolute;left:4%;right:4%;top:50%;height:var(--h);background:rgba(0,0,0,.45);filter:blur(26px);pointer-events:none}
+footer{padding:0 20px max(22px,env(safe-area-inset-bottom));display:grid;gap:14px;justify-items:center;text-align:center}
+footer p{margin:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+button,a.b{min-height:52px;min-width:128px;padding:0 24px;border:0;border-radius:26px;background:var(--lin);color:#231F20;font:700 17px/1 Onest,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+#open{background:#C2272D;color:#fff}
+button:focus-visible,a:focus-visible,#stage:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style>
+</head>
+<body>
+<h1>Картичка за тате</h1>
+<div id="stage" tabindex="0" role="group" aria-label="Картичка. Стрелките я въртят, Enter я отваря.">
+<div id="card">
+<div class="pan" id="back">
+<div class="f bi"><img src="qr.png" alt="Сканирай ме, тате! QR код към играта" draggable="false"></div>
+<div class="f bo"><img src="vale.png" alt="Ваучер за тате. На 2 януари с Асиер те водим на ски на Формигал! Лифт карта, ски, екип и всичко останало. С обич." draggable="false"></div>
+</div>
+<div class="pan" id="front">
+<div class="f fo"><img src="portada.png" alt="Честит рожден ден, тате!" draggable="false"></div>
+<div class="f fi"></div>
+</div>
+</div>
+</div>
+<footer>
+<p id="tip">Завърти я с пръст или я натисни.</p>
+<div class="row"><button id="open" aria-pressed="false">Отвори</button><button id="flip">Обърни</button></div>
+</footer>
+<script>
+{
+const $=i=>document.getElementById(i),st=$('stage'),card=$('card'),front=$('front');
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+// rx, ry: giro; op: apertura de 0 a 1. Cada valor persigue su objetivo (t*) como un muelle.
+let rx=-14,ry=-150,op=0,vx=0,vy=0,vo=0,tx=8,ty=-16,to=0,touched=false,drag=null,raf=0,last=0;
+const q=s=>document.querySelector(s);
+function draw(){
+  const h=card.offsetHeight,o=Math.max(0,Math.min(1.02,op));
+  card.style.transformOrigin=`50% ${(1-o)*50}%`;
+  card.style.transform=`translateY(${o*h/2}px) rotateX(${rx}deg) rotateY(${ry}deg)`;
+  front.style.transform=`rotateX(${o*174}deg)`;
+  // luz: cuanto más de lado queda una cara, más sombra
+  const L=a=>Math.min(.45,(1-Math.abs(Math.cos(a*Math.PI/180)))*.5).toFixed(3),a=Math.hypot(rx,((ry+90)%180+180)%180-90);
+  q('.fo').style.setProperty('--s',L(a+o*60));q('.fi').style.setProperty('--s',L(a+(1-o)*70));
+  q('.bi').style.setProperty('--s',Math.max(L(a),(1-o)*.4));q('.bo').style.setProperty('--s',L(a));
+}
+function step(t){
+  const d=Math.min(.032,(t-last)/1000||.016);last=t;
+  if(!drag){
+    const sway=touched||still.matches?0:Math.sin(t/900)*7,k=70,c=11;
+    vx+=((tx-rx)*k-vx*c)*d;vy+=((ty+sway-ry)*k-vy*c)*d;rx+=vx*d;ry+=vy*d;
+  }
+  vo+=((to-op)*38-vo*10)*d;op+=vo*d;
+  if(still.matches&&!drag){rx=tx;ry=ty;op=to;vx=vy=vo=0}
+  draw();
+  const rest=touched&&!drag&&Math.abs(tx-rx)+Math.abs(ty-ry)+Math.abs(vx)+Math.abs(vy)<.05&&Math.abs(to-op)+Math.abs(vo)<.0005;
+  raf=rest||still.matches&&!drag?0:requestAnimationFrame(step);
+}
+const wake=()=>{if(!raf){last=performance.now();raf=requestAnimationFrame(step)}};
+const turned=()=>Math.abs(Math.round(ty/180))%2===1;
+function touch(){touched=true;if(tx===8&&ty===-16){tx=0;ty=0}}
+function label(){$('open').textContent=to?'Затвори':'Отвори';$('open').setAttribute('aria-pressed',!!to);
+  $('tip').textContent=turned()?'Това е подаръкът ти, тате!':to?'Натисни кода!':'Завърти я с пръст или я натисни.'}
+function toggle(){touch();if(turned())ty=Math.round(ty/180)*180+180;to=to?0:1;tx=0;label();wake()}
+function flip(){touch();ty=(Math.round(ty/180)+1)*180;tx=0;if(to&&turned())to=0;label();wake()}
+$('open').onclick=toggle;$('flip').onclick=flip;
+st.addEventListener('pointerdown',e=>{if(e.button)return;drag={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:performance.now(),m:0};st.setPointerCapture(e.pointerId);st.classList.add('drag');wake()});
+st.addEventListener('pointermove',e=>{
+  if(!drag)return;const n=performance.now(),dx=e.clientX-drag.x,dy=e.clientY-drag.y,dt=Math.max(8,n-drag.t)/1000;
+  drag.m=Math.max(drag.m,Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0));if(drag.m<6)return;
+  touch();const s=Math.abs(rx)>90?-1:1;ry+=dx*.55*s;rx=Math.max(-75,Math.min(75,rx-dy*.4));
+  vy=vy*.6+dx*.55/dt*.4;vx=0;drag.x=e.clientX;drag.y=e.clientY;drag.t=n;
+});
+const end=e=>{
+  if(!drag)return;const d=drag;drag=null;st.classList.remove('drag');
+  if(d.m<6){if(e.type==='pointerup')tap(e);return}
+  if(performance.now()-d.t>90)vy=0;
+  ty=Math.round((ry+vy*.28)/180)*180;tx=0;label();wake();
+};
+st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);
+function tap(e){
+  vy=vx=0;const r=card.getBoundingClientRect();
+  if(e.clientX<r.left-10||e.clientX>r.right+10)return;
+  // abierta: tocar el QR abre el juego
+  if(to&&op>.8&&!turned()){const b=q('.bi').getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;
+    if(x>.5&&x<.94&&y>.1&&y<.75){$('go').click();return}}
+  if(turned())flip();else toggle();
+}
+st.addEventListener('keydown',e=>{
+  const k={ArrowLeft:[0,-180],ArrowRight:[0,180]}[e.key];
+  if(k){touch();ty=Math.round(ty/180)*180+k[1];tx=0;label();wake();e.preventDefault()}
+  else if(e.key==='Enter'||e.key===' '){toggle();e.preventDefault()}
+});
+addEventListener('resize',()=>{draw();wake()});
+draw();wake();
+}
+</script>
+<a id="go" hidden href="https://byaleksacode.github.io/za-tate/" target="_blank" rel="noopener">Играта</a>
+</body>
+</html>
